@@ -359,6 +359,20 @@
   .day-title{display:block;font-size:17px;font-weight:800;margin-bottom:6px}
   .day-sum{display:block;font-size:14.5px;color:var(--muted);line-height:1.6}
   .day-go{position:absolute;right:14px;top:14px;color:var(--gold);font-size:13px;font-weight:700}
+
+  /* ---------- 精简 + 大数字 ---------- */
+  @media (orientation:landscape){
+    .stats{display:none}
+    .act small{display:none}
+    .score{font-size:min(24dvh,104px)}
+    .name{font-size:19px}
+    .act{min-height:50px;font-size:16px}
+    .bar .desc{font-size:12px}
+  }
+  @media (orientation:portrait){
+    .board.n3 .score{font-size:72px}
+    .board.n2 .score{font-size:88px}
+  }
 </style>
 </head>
 <body>
