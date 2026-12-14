@@ -189,9 +189,18 @@ final class ScoreStore: ObservableObject {
             case .foul: players[index].fouls += 1
             }
         }
-        let detail = deltas.sorted { $0.key < $1.key }
+        // 三人普胜/小金后换序：胜者开球，被吃的上家第二，剩下的人末家；大金/黄金九/犯规顺序不变
+        if mode == .chase3 && (event == .normal || event == .smallGold) {
+            let paid = upstream(of: index)
+            let third = [0, 1, 2].first { $0 != index && $0 != paid } ?? index
+            state.chase3Order = [index, paid, third]
+        }
+        var detail = deltas.sorted { $0.key < $1.key }
             .map { "\(name($0.key)) \($0.value >= 0 ? "+" : "")\($0.value)" }
             .joined(separator: "，")
+        if mode == .chase3 {
+            detail += "，顺序 " + state.chase3Order.map { name($0) }.joined(separator: "→")
+        }
         addHistory("\(name(index)) \(label)：\(detail)")
         SoundManager.shared.play(effect, settings: state.settings)
     }
