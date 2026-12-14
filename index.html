@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#07271b" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="台球计分" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23111'/%3E%3Ccircle cx='50' cy='50' r='26' fill='%23fff'/%3E%3Ctext x='50' y='66' font-size='42' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23111'%3E8%3C/text%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230a3d2a'/%3E%3Ccircle cx='50' cy='50' r='40' fill='%23111'/%3E%3Ccircle cx='50' cy='50' r='22' fill='%23fff'/%3E%3Ctext x='50' y='64' font-size='36' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23111'%3E8%3C/text%3E%3C/svg%3E" />
+<title>台球计分器</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --felt:#07271b;
+    --felt-2:#0a3827;
+    --card:#0d2f23;
+    --card-2:#103828;
+    --line:rgba(216,183,106,.22);
+    --ink:#f4f1e6;
+    --muted:#a9bcae;
+    --gold:#e3bc5b;
+    --gold-2:#c99212;
+    --red:#ff9a86;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--felt)}
+  body{
+    margin:0;
+    min-height:100dvh;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(120% 60% at 50% -10%, #14563c 0%, rgba(20,86,60,0) 60%),
+      radial-gradient(90% 50% at 50% 115%, #0d4630 0%, rgba(13,70,48,0) 65%),
+      var(--felt);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:2.25rem}
+  .wrap{max-width:1080px;margin:0 auto;padding:12px 14px 28px}
+
+  /* ---------- 模式切换 ---------- */
+  .tabs{
+    position:sticky;top:0;z-index:20;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 4px 4px;
+    margin:-12px -4px 0;
+    background:rgba(6,32,22,.88);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-radius:0 0 18px 18px;
+  }
+  .tabs button{
+    border:1px solid transparent;background:transparent;color:var(--muted);
+    border-radius:13px;padding:10px 2px;font-size:15px;font-weight:600;
+    line-height:1.15;min-height:48px;
+  }
+  .tabs button small{display:block;font-size:11px;font-weight:500;opacity:.75;margin-top:1px}
+  .tabs button.on{
+    background:linear-gradient(180deg,#175c40,#124a34);
+    border-color:var(--line);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.35);
+  }
+
+  /* ---------- 工具条 ---------- */
+  .bar{display:flex;align-items:center;gap:8px;margin:14px 2px 12px}
+  .bar .desc{flex:1;min-width:0;font-size:13px;color:var(--muted);line-height:1.45}
+  .bar .desc b{color:var(--gold);font-weight:700}
+  .tool{
+    flex:none;display:inline-flex;align-items:center;gap:6px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;min-height:40px;
+  }
+  .tool:active{background:rgba(255,255,255,.14)}
+  .tool .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px rgba(74,222,128,.8)}
+  .tool.off{color:var(--muted)}
+  .tool.off .dot{background:#5b6b60;box-shadow:none}
+
+  /* ---------- 设置 ---------- */
+  .settings{
+    background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px;
+  }
+  .settings h2{font-size:15px;margin:0 0 4px}
+  .settings p{font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.55}
+  .set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+  .set-item label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .set-item input,.set-item select{
+    width:100%;background:#072016;border:1px solid rgba(255,255,255,.18);border-radius:12px;
+    padding:10px;font-size:18px;font-weight:700;text-align:center;min-height:48px;
+    font-variant-numeric:tabular-nums;
+  }
+  .set-item input:focus,.set-item select:focus{outline:2px solid var(--gold);outline-offset:1px}
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .seg button{
+    background:#072016;border:1px solid rgba(255,255,255,.15);border-radius:12px;
+    padding:11px 4px;font-size:15px;font-weight:700;color:var(--muted);min-height:48px;
+  }
+  .seg button.on{background:#175c40;color:#fff;border-color:var(--line)}
+
+  /* ---------- 胜负横幅 ---------- */
+  .winner{
+    text-align:center;padding:16px;margin-bottom:14px;border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(227,188,91,.22),rgba(227,188,91,.08));
+    border:1px solid rgba(227,188,91,.55);
+    font-size:19px;font-weight:800;color:#ffe3a1;letter-spacing:.02em;
+  }
+  .winner small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:4px}
+
+  /* ---------- 玩家卡 ---------- */
+  .board{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+  @media (min-width:720px){
+    .board.n2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .board.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .board.n4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
+  .player{
+    position:relative;min-width:0;
+    background:linear-gradient(180deg,var(--card-2),var(--card));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 14px 16px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 26px rgba(0,0,0,.32);
+  }
+  .player.lead{border-color:rgba(227,188,91,.65)}
+  .p-head{display:flex;align-items:center;gap:10px}
+  .ball{
+    flex:none;width:38px;height:38px;border-radius:50%;position:relative;
+    box-shadow:inset -4px -6px 10px rgba(0,0,0,.45),inset 4px 5px 8px rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.4);
+  }
+  .ball i{
+    position:absolute;inset:8px;background:#fdfbf4;border-radius:50%;
+    display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800;color:#161616;
+  }
+  .ball.b0{background:#f2b705}.ball.b1{background:#2456c8}
+  .ball.b2{background:#d92c1e}.ball.b3{background:#6d2b8f}
+  .name{
+    flex:1;min-width:0;background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.22);
+    font-size:19px;font-weight:700;padding:6px 2px;border-radius:0;min-height:40px;
+  }
+  .name:focus{outline:none;border-bottom-color:var(--gold)}
+  .chip{
+    flex:none;font-size:12px;font-weight:600;color:var(--muted);
+    background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);
+    padding:5px 9px;border-radius:999px;white-space:nowrap;
+  }
+  .chip.lead-chip{color:#ffe3a1;border-color:rgba(227,188,91,.5);background:rgba(227,188,91,.12)}
+  .score{
+    text-align:center;font-size:76px;line-height:1.05;font-weight:800;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+    font-family:"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+    padding:6px 0 2px;text-shadow:0 4px 18px rgba(0,0,0,.45);
+  }
+  .score.neg{color:#ffb3a3}
+  .score .unit{font-size:18px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:4px}
+  .stats{text-align:center;font-size:12.5px;color:var(--muted);min-height:18px;margin-bottom:12px;line-height:1.5}
+  .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* ---------- 计分按钮 ---------- */
+  .acts{display:grid;gap:8px}
+  .acts.chase{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .acts.chase .a-normal,.acts.chase .a-small,.acts.chase .a-big{grid-column:span 2}
+  .acts.chase .a-golden,.acts.chase .a-foul{grid-column:span 3}
+  .acts.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .act{
+    border-radius:15px;border:1px solid transparent;padding:9px 2px 8px;
+    font-size:16px;font-weight:800;line-height:1.15;min-height:56px;min-width:0;
+    transition:transform .06s ease,filter .06s ease;
+  }
+  .act small{display:block;font-size:11.5px;font-weight:600;opacity:.8;margin-top:2px;font-variant-numeric:tabular-nums}
+  .act:active{transform:scale(.955);filter:brightness(1.18)}
+  .a-normal{background:linear-gradient(180deg,#1c7a55,#146143);color:#eafff3;border-color:rgba(255,255,255,.14)}
+  .a-small{background:linear-gradient(180deg,#f0cd72,#d9a92c);color:#3a2a00;border-color:rgba(255,235,180,.7)}
+  .a-big{
+    background:linear-gradient(180deg,#e08a1e,#b45f06);color:#fff7e8;
+    border-color:rgba(255,205,130,.8);box-shadow:0 4px 16px rgba(201,116,10,.4);
+  }
+  .a-golden{background:rgba(227,188,91,.13);color:#f2d488;border-color:rgba(227,188,91,.55)}
+  .a-foul{background:rgba(217,60,40,.12);color:var(--red);border-color:rgba(255,140,115,.45)}
+  .a-break{background:linear-gradient(180deg,#f0cd72,#d9a92c);color:#3a2a00;border-color:rgba(255,235,180,.7)}
+  .a-runout{background:linear-gradient(180deg,#17808a,#0f646d);color:#e6fbff;border-color:rgba(255,255,255,.16)}
+  .a-plus{background:linear-gradient(180deg,#1c7a55,#146143);color:#eafff3;border-color:rgba(255,255,255,.14);font-size:18px}
+  .a-minus{background:rgba(255,255,255,.06);color:var(--ink);border-color:rgba(255,255,255,.16);font-size:18px}
+
+  /* ---------- 撤销 / 重置 ---------- */
+  .controls{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:16px}
+  .controls button{
+    border-radius:15px;padding:13px;font-size:16px;font-weight:700;min-height:52px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+  }
+  .controls button:active{background:rgba(255,255,255,.15)}
+  .controls button:disabled{opacity:.38;cursor:default}
+  .controls .danger{color:var(--red);border-color:rgba(255,140,115,.4)}
+  .confirm{
+    margin-top:12px;padding:14px;border-radius:var(--radius);
+    background:rgba(160,40,24,.18);border:1px solid rgba(255,140,115,.5);
+  }
+  .confirm p{margin:0 0 12px;font-size:15px;font-weight:600;text-align:center}
+  .confirm .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .confirm button{border-radius:13px;padding:12px;font-size:15px;font-weight:700;min-height:50px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07)}
+  .confirm .yes{background:#b3351f;border-color:#d9543c;color:#fff}
+
+  /* ---------- 记录 ---------- */
+  .history{margin-top:22px}
+  .history h2{font-size:15px;margin:0 2px 10px;color:var(--muted);font-weight:700}
+  .history h2 span{color:var(--gold)}
+  .h-list{
+    background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.09);
+    border-radius:var(--radius);overflow:hidden;
+  }
+  .h-item{display:flex;gap:12px;align-items:baseline;padding:11px 16px;font-size:14.5px;line-height:1.5}
+  .h-item + .h-item{border-top:1px solid rgba(255,255,255,.06)}
+  .h-item time{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .h-item .txt{flex:1;min-width:0}
+  .h-item.hot .txt{color:#ffe3a1;font-weight:700}
+  .h-empty{padding:22px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+
+  /* ---------- 小金 / 大金闪屏 ---------- */
+  .flash{
+    position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none;
+    opacity:0;visibility:hidden;
+  }
+  .flash .word{
+    font-size:min(26vw,150px);font-weight:900;letter-spacing:.06em;color:#ffe3a1;
+    text-shadow:0 0 42px rgba(227,170,40,.85),0 6px 24px rgba(0,0,0,.6);
+    transform:scale(.7);
+  }
+  .flash .who{
+    position:absolute;top:calc(50% + min(17vw,96px));left:0;right:0;text-align:center;
+    font-size:19px;font-weight:700;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8);
+  }
+  .flash.show{opacity:1;visibility:visible;background:radial-gradient(70% 45% at 50% 50%,rgba(120,82,4,.5),rgba(0,0,0,0) 75%)}
+  .flash.show .word{animation:pop 1.25s cubic-bezier(.16,1.2,.3,1) forwards}
+  @keyframes pop{
+    0%{transform:scale(.6);opacity:0}
+    18%{transform:scale(1.08);opacity:1}
+    30%{transform:scale(1)}
+    78%{opacity:1}
+    100%{transform:scale(1.04);opacity:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .flash.show .word{animation:none;transform:none}
+    .act{transition:none}
+  }
+  @media (max-width:380px){
+    .score{font-size:66px}
+    .act{font-size:15px}
+    .tabs button{font-size:14px}
+  }
+
+  /* ---------- 紧凑一屏布局 ---------- */
+  .wrap{padding:8px 10px 14px}
+  .tabs button{min-height:42px;padding:6px 2px}
+  .bar{margin:8px 2px}
+  .board{gap:10px}
+  .board.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .board.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .board.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .player{padding:10px 10px 12px;border-radius:16px}
+  .ball{width:28px;height:28px}
+  .ball i{inset:6px;font-size:11px}
+  .p-head{gap:6px;flex-wrap:wrap}
+  .name{font-size:16px;min-height:34px}
+  .chip{font-size:10.5px;padding:3px 7px}
+  .score{font-size:52px;padding:2px 0 0}
+  .stats{font-size:10.5px;min-height:0;margin-bottom:8px;line-height:1.45}
+  .acts{gap:6px}
+  .act{min-height:48px;font-size:14.5px;border-radius:12px;padding:6px 1px}
+  .act small{font-size:10px}
+  .board.n3 .acts.chase{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .board.n3 .acts.chase .a-normal,.board.n3 .acts.chase .a-small{grid-column:span 1}
+  .board.n3 .acts.chase .a-big{grid-column:span 2}
+  .board.n3 .acts.chase .a-golden,.board.n3 .acts.chase .a-foul{grid-column:span 1}
+  .acts.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .controls{margin-top:10px}
+  .controls button{min-height:46px;padding:10px}
+  .history{margin-top:12px}
+  .history h2{margin-bottom:6px}
+  .h-list{max-height:20dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .h-item{padding:8px 12px;font-size:13.5px}
+  .h-empty{padding:12px}
+  @media (orientation:landscape){
+    .wrap{max-width:none;padding:6px 12px 10px}
+    .tabs button{min-height:36px;font-size:13px}
+    .tabs button small{display:inline;margin-left:4px;font-size:10px}
+    .bar{margin:6px 2px}
+    .bar .desc{font-size:12px}
+    .tool{min-height:34px;padding:5px 11px;font-size:13px}
+    .board.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .board.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .score{font-size:min(15dvh,68px)}
+    .act{min-height:42px}
+    .controls button{min-height:40px}
+    .h-list{max-height:16dvh}
+    .settings{padding:10px 14px;margin-bottom:8px}
+  }
+
+  /* ---------- 竖屏：三人横排卡片，一屏放下；横屏：三列大卡 ---------- */
+  @media (orientation:portrait){
+    .board.n3{grid-template-columns:minmax(0,1fr)}
+    .board.n3 .player{
+      display:grid;grid-template-columns:108px minmax(0,1fr);
+      column-gap:10px;align-items:center;padding:10px 12px;
+    }
+    .board.n3 .p-head{grid-column:1}
+    .board.n3 .score{grid-column:1;font-size:46px;text-align:left;padding-left:4px}
+    .board.n3 .stats{grid-column:1;text-align:left;margin-bottom:0;padding-left:4px}
+    .board.n3 .acts.chase{
+      grid-column:2;grid-row:1/span 3;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+    }
+    .board.n3 .acts.chase .a-normal,.board.n3 .acts.chase .a-small,
+    .board.n3 .acts.chase .a-big,.board.n3 .acts.chase .a-golden,
+    .board.n3 .acts.chase .a-foul{grid-column:span 1}
+    .board.n3 .acts.chase .a-foul{grid-column:span 2}
+    .board.n3 .act{min-height:52px;font-size:15px}
+  }
+  @media (orientation:landscape){
+    .board.n3 .player{display:block}
+    .board.n3 .score{text-align:center}
+    .board.n3 .stats{text-align:center}
+  }
+
+  /* ---------- 竖屏极简：只看名字、分数、按钮 ---------- */
+  @media (orientation:portrait){
+    .board.n3 .stats{display:none}
+    .board.n3 .act small{display:none}
+    .board.n3 .score{font-size:56px}
+    .board.n3 .player{padding:12px}
+    .history h2{font-size:13px}
+  }
+
+  /* ---------- 中八/双人追分：竖屏上下排，横屏左右排 ---------- */
+  @media (orientation:portrait){
+    .board.n2{grid-template-columns:minmax(0,1fr)}
+    .board.n2 .score{font-size:64px}
+    .board.n2 .acts.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .board.n2 .act{min-height:54px}
+  }
+  @media (orientation:landscape){
+    .board.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+
+  .h-day{padding:10px 12px 4px;font-size:12.5px;font-weight:700;color:var(--gold)}
+  .h-list{max-height:32dvh}
+
+  .day-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
+  .day-row button{flex:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+    border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--muted);min-height:40px}
+  .day-row button.on{background:#175c40;color:#fff;border-color:var(--line)}
+  .h-list.full{max-height:none}
+
+  .day-cards{display:grid;gap:10px}
+  .day-card{position:relative;text-align:left;background:linear-gradient(180deg,var(--card-2),var(--card));
+    border:1px solid var(--line);border-radius:16px;padding:14px 16px;width:100%}
+  .day-title{display:block;font-size:17px;font-weight:800;margin-bottom:6px}
+  .day-sum{display:block;font-size:14.5px;color:var(--muted);line-height:1.6}
+  .day-go{position:absolute;right:14px;top:14px;color:var(--gold);font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="flash" id="flash" aria-hidden="true"><div class="word" id="flashWord"></div><div class="who" id="flashWho"></div></div>
+
+<script>
+"use strict";
+/* ================= 计分逻辑（纯函数，可单独测试） ================= */
+/* LOGIC START */
+var DEFAULT_POINTS = { normal: 4, small: 7, big: 10, golden: 4, foul: 1 };
+
+function previousPlayer(i, n) { return (i - 1 + n) % n; }
+
+/* 三人当前顺序 order = [开球, 下家, 末家]，上家是顺序里排在自己前面的人 */
+function upstreamOf(order, i) {
+  var pos = order.indexOf(i);
+  return order[(pos - 1 + order.length) % order.length];
+}
+/* 普胜/小金后：胜者开球，被吃的上家排第二，剩下的人末家；大金/黄金九/犯规顺序不变 */
+function nextOrder(order, winner, action) {
+  if (action !== "normal" && action !== "small") return order.slice();
+  var paid = upstreamOf(order, winner);
+  var third = order.filter(function (x) { return x !== winner && x !== paid; })[0];
+  return [winner, paid, third];
+}
+
+/*
+ * 追分分数变动（零和：加多少分，就从别人那里扣多少分）
+ * 2 人：胜者 +分，对手 -分；犯规 -分，对手 +分。
+ * 3 人（14710 口径）：
+ *   普胜 / 小金 —— 只扣上家
+ *   大金 / 黄金九 —— 两家各扣一份，胜者收两份
+ *   犯规 —— 扣自己的，给上家
+ * 上家 = 当前顺序里排在自己前面的人；顺序每局按胜负更新（见 nextOrder）。
+ */
+function chaseDeltas(n, i, action, pts, order) {
+  var p = pts[action];
+  var d = [];
+  for (var k = 0; k < n; k++) d.push(0);
+  var up = (n === 3 && order) ? upstreamOf(order, i) : previousPlayer(i, n);
+  if (action === "foul") {
+    d[i] = -p;
+    d[up] = p;
+    return d;
+  }
+  if (n === 3 && (action === "big" || action === "golden")) {
+    for (var j = 0; j < n; j++) d[j] = (j === i) ? p * (n - 1) : -p;
+    return d;
+  }
+  if (n === 3) {
+    d[i] = p;
+    d[up] = -p;
+    return d;
+  }
+  d[i] = p;
+  d[1 - i] = -p;
+  return d;
+}
+/* LOGIC END */
+
+/* ================= 状态 ================= */
+var STORE_KEY = "billiards-scorekeeper-v1";
+var CHASE_LABELS = { normal: "普胜", small: "小金", big: "大金", golden: "黄金九", foul: "犯规" };
+var ZHONG_LABELS = { breakClear: "炸清", runOut: "接清", normal: "普胜", foul: "犯规" };
+var MODES = [
+  { id: "zhongba", name: "中式八球", sub: "2 人" },
+  { id: "chase2", name: "追分", sub: "2 人" },
+  { id: "chase3", name: "追分", sub: "3 人" },
+  { id: "general", name: "通用", sub: "2–4 人" }
+];
+
+function blankStats(keys, n) {
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    var o = {};
+    keys.forEach(function (k) { o[k] = 0; });
+    out.push(o);
+  }
+  return out;
+}
+function freshState() {
+  return {
+    mode: "zhongba",
+    sound: true,
+    names: ["玩家1", "玩家2", "玩家3", "玩家4"],
+    points: { normal: 4, small: 7, big: 10, golden: 4, foul: 1 },
+    zhongba: { scores: [0, 0], stats: blankStats(["breakClear", "runOut", "normal", "foul"], 2), target: 9, history: [], undo: [] },
+    chase2: { scores: [0, 0], stats: blankStats(["normal", "small", "big", "golden", "foul"], 2), history: [], undo: [] },
+    chase3: { scores: [0, 0, 0], stats: blankStats(["normal", "small", "big", "golden", "foul"], 3), order: [0, 1, 2], history: [], undo: [] },
+    general: { scores: [0, 0, 0, 0], stats: null, count: 2, history: [], undo: [] }
+  };
+}
+var state = freshState();
+try {
+  var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+  if (saved && saved.names && saved.zhongba && saved.chase2 && saved.chase3 && saved.general) {
+    state = saved;
+    if (!state.chase3.order || state.chase3.order.length !== 3) state.chase3.order = [0, 1, 2];
+  }
+} catch (e) { /* 隐私模式等情况下只用内存 */ }
+
+var settingsOpen = false;
+var historyOpen = false;
+var historyDay = "";
+var historyDetail = false;
+var confirmReset = false;
+
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function cur() { return state[state.mode]; }
+function playerCount() {
+  if (state.mode === "chase3") return 3;
+  if (state.mode === "general") return state.general.count;
+  return 2;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function nowTime() {
+  var d = new Date();
+  function p(x) { return (x < 10 ? "0" : "") + x; }
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function signed(n) { return (n > 0 ? "+" : "") + n; }
+
+/* ================= 声音（WebAudio 合成 + 中文播报） ================= */
+var audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, start, dur, type, vol) {
+  var ctx = audioCtx; if (!ctx) return;
+  var t = ctx.currentTime + start;
+  var osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol || 0.22, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+function playSound(kind) {
+  if (!state.sound || !ensureAudio()) return;
+  if (kind === "small") {                       /* 小金：金币上行琶音 */
+    [987.77, 1318.51, 1567.98, 2093.0].forEach(function (f, i) { tone(f, i * 0.085, 0.55, "triangle", 0.26); });
+    tone(2637.02, 0.36, 0.7, "sine", 0.14);
+  } else if (kind === "big") {                  /* 大金：号角式庆祝 + 和弦 */
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, i * 0.13, 0.6, "triangle", 0.28); });
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function (f) { tone(f, 0.56, 1.15, "triangle", 0.18); });
+    [1567.98, 2093.0, 2637.02].forEach(function (f, i) { tone(f, 0.62 + i * 0.09, 0.8, "sine", 0.13); });
+  } else if (kind === "golden" || kind === "breakClear") {
+    [783.99, 987.77, 1174.66, 1567.98].forEach(function (f, i) { tone(f, i * 0.09, 0.6, "triangle", 0.24); });
+  } else if (kind === "runOut") {
+    [659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, i * 0.09, 0.5, "triangle", 0.22); });
+  } else if (kind === "foul") {                 /* 犯规：低沉短鸣 */
+    tone(174.61, 0, 0.28, "sawtooth", 0.1);
+    tone(146.83, 0.1, 0.3, "sawtooth", 0.1);
+  } else if (kind === "undo") {
+    tone(587.33, 0, 0.16, "sine", 0.14);
+    tone(440, 0.08, 0.2, "sine", 0.14);
+  } else {                                      /* 普胜 / 手动加减 */
+    tone(659.25, 0, 0.22, "sine", 0.18);
+    tone(880, 0.09, 0.3, "sine", 0.18);
+  }
+}
+function speak(text) {
+  if (!state.sound || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN"; u.rate = 0.95; u.pitch = 1.1; u.volume = 1;
+    var zh = window.speechSynthesis.getVoices().filter(function (v) { return /zh|Chinese/i.test(v.lang + v.name); })[0];
+    if (zh) u.voice = zh;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+var flashTimer = null;
+function flash(word, who) {
+  var el = document.getElementById("flash");
+  document.getElementById("flashWord").textContent = word;
+  document.getElementById("flashWho").textContent = who;
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(function () { el.classList.remove("show"); }, 1300);
+  if (navigator.vibrate) navigator.vibrate(word === "大金" ? [60, 50, 60, 50, 120] : 70);
+}
+
+/* ================= 计分动作 ================= */
+function snapshot() {
+  var m = cur();
+  m.undo.push(JSON.stringify({ scores: m.scores, stats: m.stats, history: m.history, count: m.count, target: m.target, order: m.order }));
+  if (m.undo.length > 100) m.undo.shift();
+}
+function todayStr() {
+  var d = new Date();
+  function p(x) { return (x < 10 ? "0" : "") + x; }
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function logHistory(text, hot) {
+  var m = cur();
+  m.history.unshift({ d: todayStr(), t: nowTime(), text: text, hot: !!hot,
+    scores: m.scores.slice(0, playerCount()), names: state.names.slice(0, playerCount()) });
+  if (m.history.length > 1000) m.history.pop();
+}
+
+function doZhongba(i, action) {
+  var m = state.zhongba;
+  snapshot();
+  m.stats[i][action]++;
+  if (action === "foul") {
+    logHistory(state.names[i] + " 犯规（累计 " + m.stats[i].foul + " 次）");
+  } else {
+    m.scores[i]++;
+    logHistory(state.names[i] + " " + ZHONG_LABELS[action] + " · 局分 " + m.scores[0] + " : " + m.scores[1],
+      action === "breakClear" || action === "runOut");
+  }
+  playSound(action);
+  if (action === "breakClear") { speak("炸清"); flash("炸清", state.names[i]); }
+  if (action === "runOut") { speak("接清"); flash("接清", state.names[i]); }
+  save(); render();
+}
+
+function doChase(i, action) {
+  var n = playerCount(), m = cur();
+  snapshot();
+  var d = chaseDeltas(n, i, action, state.points, m.order);
+  for (var k = 0; k < n; k++) m.scores[k] += d[k];
+  m.stats[i][action]++;
+  var parts = [state.names[i] + " " + CHASE_LABELS[action] + " " + signed(d[i])];
+  for (var j = 0; j < n; j++) if (j !== i && d[j] !== 0) parts.push(state.names[j] + " " + signed(d[j]));
+  if (n === 3) {
+    m.order = nextOrder(m.order, i, action);
+    parts.push("顺序 " + m.order.map(function (x) { return state.names[x]; }).join("→"));
+  }
+  logHistory(parts.join("，"), action === "small" || action === "big" || action === "golden");
+  playSound(action);
+  if (action === "small") { speak("恭喜小金"); flash("小金", state.names[i] + "  +" + d[i]); }
+  if (action === "big") { speak("恭喜大金"); flash("大金", state.names[i] + "  +" + d[i]); }
+  if (action === "golden") { speak("黄金九"); flash("黄金九", state.names[i] + "  +" + d[i]); }
+  save(); render();
+}
+
+function doGeneral(i, delta) {
+  var m = state.general;
+  snapshot();
+  m.scores[i] += delta;
+  logHistory(state.names[i] + " " + signed(delta) + " → " + m.scores[i]);
+  playSound(delta < 0 ? "undo" : "normal");
+  save(); render();
+}
+
+function doUndo() {
+  var m = cur();
+  if (!m.undo.length) return;
+  var s = JSON.parse(m.undo.pop());
+  m.scores = s.scores; m.stats = s.stats; m.history = s.history;
+  if (s.count) m.count = s.count;
+  if (s.target) m.target = s.target;
+  if (s.order) m.order = s.order;
+  confirmReset = false;
+  playSound("undo");
+  save(); render();
+}
+function doReset() {
+  var m = cur();
+  snapshot();                       /* 重置也能撤销回来 */
+  var fresh = freshState()[state.mode];
+  m.scores = fresh.scores; m.stats = fresh.stats; m.history = [];
+  /* 保留开局定好的 123 家顺序，重置只清分数 */
+  confirmReset = false;
+  save(); render();
+}
+
+/* ================= 渲染 ================= */
+function modeDesc() {
+  var p = state.points;
+  if (state.mode === "zhongba") {
+    var m = state.zhongba, played = m.scores[0] + m.scores[1];
+    return "抢 <b>" + m.target + "</b> 局 · 已打 " + played + " 局";
+  }
+  if (state.mode === "chase2")
+    return "普胜 " + p.normal + " · 小金 " + p.small + " · 大金 " + p.big + " · 黄金九 " + p.golden + " · 犯规 " + p.foul;
+  if (state.mode === "chase3")
+    return "当前顺序 <b>" + state.chase3.order.map(function (x) { return esc(state.names[x]); }).join(" → ") +
+      "</b>";
+  return "手动加减分，人数在设置里改";
+}
+
+function settingsHtml() {
+  if (!settingsOpen) return "";
+  if (state.mode === "zhongba") {
+    return '<section class="settings"><h2>目标局数</h2><p>先到这个局数的人获胜，常见抢 5 / 7 / 9 / 11 局。</p>' +
+      '<div class="set-grid"><div class="set-item"><label for="set-target">抢几局</label>' +
+      '<input id="set-target" type="number" inputmode="numeric" min="1" max="99" value="' + state.zhongba.target + '"></div></div></section>';
+  }
+  if (state.mode === "general") {
+    var btns = [2, 3, 4].map(function (n) {
+      return '<button data-count="' + n + '" class="' + (state.general.count === n ? "on" : "") + '">' + n + ' 人</button>';
+    }).join("");
+    return '<section class="settings"><h2>人数</h2><p>切换人数不会清掉已有分数。</p><div class="seg">' + btns + "</div></section>";
+  }
+  var orderHtml = "";
+  if (state.mode === "chase3") {
+    orderHtml = '<section class="settings"><h2>开局顺序</h2><p>先定好谁是第一家、第二家、第三家，选重了会自动交换位置。</p><div class="set-grid">' +
+      [0, 1, 2].map(function (pos) {
+        return '<div class="set-item"><label for="set-order-' + pos + '">' + ["第一家", "第二家", "第三家"][pos] + '</label>' +
+          '<select id="set-order-' + pos + '" data-order-pos="' + pos + '">' +
+          [0, 1, 2].map(function (i) {
+            return '<option value="' + i + '"' + (state.chase3.order[pos] === i ? " selected" : "") + '>' + esc(state.names[i]) + '</option>';
+          }).join("") + '</select></div>';
+      }).join("") + '</div></section>';
+  }
+  var items = ["normal", "small", "big", "golden", "foul"].map(function (k) {
+    return '<div class="set-item"><label for="set-' + k + '">' + CHASE_LABELS[k] + '</label>' +
+      '<input id="set-' + k + '" data-point="' + k + '" type="number" inputmode="numeric" min="0" max="999" value="' + state.points[k] + '"></div>';
+  }).join("");
+  return orderHtml + '<section class="settings"><h2>追分分值</h2><p>默认 14710：犯规 1、普胜 4、小金 7、大金 10，黄金九 4。两人和三人共用这套分值，改完立刻生效，已经记的分不变。</p>' +
+    '<div class="set-grid">' + items + "</div></section>";
+}
+
+function statsLine(i) {
+  var m = cur();
+  if (!m.stats) return "";
+  var labels = state.mode === "zhongba" ? ZHONG_LABELS : CHASE_LABELS;
+  return Object.keys(labels).map(function (k) {
+    return labels[k] + " <b>" + m.stats[i][k] + "</b>";
+  }).join(" · ");
+}
+
+function actionsHtml(i) {
+  var p = state.points;
+  if (state.mode === "zhongba") {
+    return '<div class="acts four">' +
+      '<button class="act a-break" data-act="breakClear" data-i="' + i + '">炸清<small>+1 局</small></button>' +
+      '<button class="act a-runout" data-act="runOut" data-i="' + i + '">接清<small>+1 局</small></button>' +
+      '<button class="act a-normal" data-act="normal" data-i="' + i + '">普胜<small>+1 局</small></button>' +
+      '<button class="act a-foul" data-act="foul" data-i="' + i + '">犯规<small>记一次</small></button></div>';
+  }
+  if (state.mode === "general") {
+    return '<div class="acts four">' +
+      [-5, -1, 1, 5].map(function (d) {
+        return '<button class="act ' + (d > 0 ? "a-plus" : "a-minus") + '" data-delta="' + d + '" data-i="' + i + '">' + signed(d) + "</button>";
+      }).join("") + "</div>";
+  }
+  var n = playerCount();
+  function btn(action, cls, note) {
+    return '<button class="act ' + cls + '" data-act="' + action + '" data-i="' + i + '">' +
+      CHASE_LABELS[action] + "<small>" + note + "</small></button>";
+  }
+  return '<div class="acts chase">' +
+    btn("normal", "a-normal", n === 3 ? "扣上家 " + p.normal : "+" + p.normal) +
+    btn("small", "a-small", n === 3 ? "扣上家 " + p.small : "+" + p.small) +
+    btn("big", "a-big", n === 3 ? "两家各 " + p.big : "+" + p.big) +
+    btn("golden", "a-golden", n === 3 ? "两家各 " + p.golden : "+" + p.golden) +
+    btn("foul", "a-foul", n === 3 ? "给上家 " + p.foul : "-" + p.foul) +
+    "</div>";
+}
+
+function allHistory() {
+  var out = [];
+  MODES.forEach(function (mo) {
+    state[mo.id].history.forEach(function (h) {
+      out.push({ d: h.d || "更早", t: h.t, text: h.text, hot: h.hot, mode: mo.name + mo.sub,
+        scores: h.scores, names: h.names });
+    });
+  });
+  return out;
+}
+function historyPageHtml() {
+  var all = allHistory();
+  var days = [];
+  all.forEach(function (h) { if (days.indexOf(h.d) < 0) days.push(h.d); });
+  days.sort().reverse();
+  var head = '<div class="bar"><button class="tool" id="historyBack">← 返回记分</button>' +
+    '<div class="desc"><b>历史记录</b></div></div>';
+  if (!days.length)
+    return head + '<div class="h-empty">还没有记录。打完一局记了分，这里就能按日期查看。</div>';
+
+  if (!historyDetail) {
+    /* 第一层：哪年哪月哪号 + 当天比分，点进去看详情 */
+    var cards = days.map(function (d) {
+      var dayRows = all.filter(function (h) { return h.d === d; });
+      var title = d;
+      if (d !== "更早") {
+        var dt = new Date(d + "T00:00:00");
+        title = dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "号 · 星期" +
+          "日一二三四五六"[dt.getDay()] + (d === todayStr() ? "（今天）" : "");
+      }
+      var modes = [];
+      dayRows.forEach(function (h) { if (modes.indexOf(h.mode) < 0) modes.push(h.mode); });
+      var summary = modes.map(function (mo) {
+        var latest = dayRows.filter(function (h) { return h.mode === mo && h.scores; })
+          .sort(function (a, b) { return b.t.localeCompare(a.t); })[0];
+        if (!latest) return mo + "：" + dayRows.filter(function (h) { return h.mode === mo; }).length + " 条记录";
+        return mo + "：" + latest.scores.map(function (sc, i) {
+          return esc(latest.names[i] || ("玩家" + (i + 1))) + " " + sc;
+        }).join(" : ");
+      }).join("<br>");
+      return '<button class="day-card" data-hday="' + d + '"><span class="day-title">' + esc(title) +
+        '</span><span class="day-sum">' + summary + '</span><span class="day-go">详情 ›</span></button>';
+    }).join("");
+    return head + '<div class="day-cards">' + cards + "</div>";
+  }
+
+  /* 第二层：某一天的详情 */
+  var d = historyDay;
+  var title = d;
+  if (d !== "更早") {
+    var dt2 = new Date(d + "T00:00:00");
+    title = dt2.getFullYear() + "年" + (dt2.getMonth() + 1) + "月" + dt2.getDate() + "号";
+  }
+  var rows = all.filter(function (h) { return h.d === d; })
+    .sort(function (a, b) { return b.t.localeCompare(a.t); })
+    .map(function (h) {
+      return '<div class="h-item' + (h.hot ? " hot" : "") + '"><time>' + esc(h.t) + '</time><span class="txt"><b>' +
+        esc(h.mode) + "</b> " + esc(h.text) + "</span></div>";
+    }).join("");
+  return '<div class="bar"><button class="tool" id="historyListBack">← 全部日期</button>' +
+    '<div class="desc"><b>' + esc(title) + "</b></div></div>" +
+    '<section class="history"><div class="h-list full">' + rows + "</div></section>";
+}
+
+function render() {
+  if (historyOpen) {
+    document.getElementById("app").innerHTML = historyPageHtml();
+    return;
+  }
+  var m = cur(), n = playerCount();
+  var scores = m.scores.slice(0, n);
+  var top = Math.max.apply(null, scores);
+  var leaderCount = scores.filter(function (s) { return s === top; }).length;
+
+  var tabs = MODES.map(function (mo) {
+    return '<button data-mode="' + mo.id + '" class="' + (state.mode === mo.id ? "on" : "") + '" aria-pressed="' + (state.mode === mo.id) + '">' +
+      mo.name + "<small>" + mo.sub + "</small></button>";
+  }).join("");
+
+  var winner = "";
+  if (state.mode === "zhongba" && top >= state.zhongba.target && leaderCount === 1) {
+    var wi = scores.indexOf(top);
+    winner = '<div class="winner">' + esc(state.names[wi]) + " 获胜 · " + m.scores[0] + " : " + m.scores[1] +
+      "<small>抢 " + state.zhongba.target + " 局已到，可以重置开下一场，也可以接着记</small></div>";
+  }
+
+  var cards = "";
+  var displayOrder = state.mode === "chase3" ? m.order : scores.map(function (_, k) { return k; });
+  for (var di = 0; di < n; di++) {
+    var i = displayOrder[di];
+    var isLead = leaderCount === 1 && scores[i] === top && (m.history.length > 0);
+    var chip = "";
+    if (state.mode === "chase3") chip = '<span class="chip">' + ["第一家", "第二家", "第三家"][di] + "</span>";
+    else if (isLead) chip = '<span class="chip lead-chip">领先</span>';
+    cards += '<section class="player' + (isLead ? " lead" : "") + '">' +
+      '<div class="p-head"><span class="ball b' + i + '"><i>' + (i + 1) + '</i></span>' +
+      '<input class="name" data-name="' + i + '" value="' + esc(state.names[i]) + '" maxlength="10" aria-label="玩家' + (i + 1) + '名字" autocomplete="off">' +
+      chip + "</div>" +
+      '<div class="score' + (scores[i] < 0 ? " neg" : "") + '">' + scores[i] +
+      (state.mode === "zhongba" ? '<span class="unit">局</span>' : "") + "</div>" +
+      '<div class="stats">' + statsLine(i) + "</div>" +
+      actionsHtml(i) + "</section>";
+  }
+
+  var history = "";
+  if (m.history.length) {
+    var lastDay = "";
+    m.history.forEach(function (h) {
+      var day = h.d || "更早";
+      if (day !== lastDay) {
+        lastDay = day;
+        var label = day;
+        if (day !== "更早") {
+          var dt = new Date(day + "T00:00:00");
+          label = day + " · 星期" + "日一二三四五六"[dt.getDay()] + (day === todayStr() ? "（今天）" : "");
+        }
+        history += '<div class="h-day">' + esc(label) + "</div>";
+      }
+      history += '<div class="h-item' + (h.hot ? " hot" : "") + '"><time>' + esc(h.t) + '</time><span class="txt">' + esc(h.text) + "</span></div>";
+    });
+  } else {
+    history = '<div class="h-empty">还没记分。点上面任意一个按钮，这里就会留一条记录。</div>';
+  }
+
+  document.getElementById("app").innerHTML =
+    '<nav class="tabs" aria-label="比赛模式">' + tabs + "</nav>" +
+    '<div class="bar"><div class="desc">' + modeDesc() + "</div>" +
+    '<button class="tool' + (state.sound ? "" : " off") + '" id="soundBtn" aria-pressed="' + state.sound + '"><span class="dot"></span>声音' + (state.sound ? "开" : "关") + "</button>" +
+    '<button class="tool" id="historyBtn">历史</button>' +
+    '<button class="tool" id="settingsBtn" aria-expanded="' + settingsOpen + '">设置</button></div>' +
+    settingsHtml() + winner +
+    '<main class="board n' + n + '">' + cards + "</main>" +
+    '<div class="controls"><button id="undoBtn"' + (m.undo.length ? "" : " disabled") + ">撤销上一步</button>" +
+    '<button class="danger" id="resetBtn">重置</button></div>' +
+    (confirmReset
+      ? '<div class="confirm"><p>清掉这个模式的分数和记录，重新开始？</p><div class="row">' +
+        '<button id="resetNo">取消</button><button class="yes" id="resetYes">确认重置</button></div></div>'
+      : "") +
+    '<section class="history"><h2>记录' + (m.history.length ? " · <span>" + m.history.length + " 条</span>" : "") + '</h2><div class="h-list">' + history + "</div></section>";
+}
+
+/* ================= 事件 ================= */
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.mode) { state.mode = t.dataset.mode; confirmReset = false; save(); render(); return; }
+  if (t.id === "soundBtn") {
+    state.sound = !state.sound; save(); render();
+    if (state.sound) playSound("normal");
+    return;
+  }
+  if (t.id === "settingsBtn") { settingsOpen = !settingsOpen; render(); return; }
+  if (t.id === "historyBtn") { historyOpen = true; historyDetail = false; render(); return; }
+  if (t.id === "historyBack") { historyOpen = false; render(); return; }
+  if (t.id === "historyListBack") { historyDetail = false; render(); return; }
+  if (t.dataset.hday) { historyDay = t.dataset.hday; historyDetail = true; render(); return; }
+  if (t.id === "undoBtn") { doUndo(); return; }
+  if (t.id === "resetBtn") { confirmReset = true; render(); return; }
+  if (t.id === "resetNo") { confirmReset = false; render(); return; }
+  if (t.id === "resetYes") { doReset(); return; }
+  if (t.dataset.count) { state.general.count = Number(t.dataset.count); save(); render(); return; }
+  if (t.dataset.delta) { doGeneral(Number(t.dataset.i), Number(t.dataset.delta)); return; }
+  if (t.dataset.act) {
+    var i = Number(t.dataset.i);
+    if (state.mode === "zhongba") doZhongba(i, t.dataset.act);
+    else doChase(i, t.dataset.act);
+  }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target;
+  if (t.dataset && t.dataset.name !== undefined && t.classList.contains("name")) {
+    var i = Number(t.dataset.name);
+    state.names[i] = t.value.trim() || ("玩家" + (i + 1));
+    save(); render(); return;
+  }
+  if (t.dataset && t.dataset.orderPos !== undefined) {
+    var pos = Number(t.dataset.orderPos), who = Number(t.value);
+    var order = state.chase3.order.slice();
+    var oldPos = order.indexOf(who);
+    order[oldPos] = order[pos];
+    order[pos] = who;
+    state.chase3.order = order;
+    save(); render(); return;
+  }
+  if (t.dataset && t.dataset.point) {
+    var v = Math.max(0, Math.min(999, Math.round(Number(t.value) || 0)));
+    state.points[t.dataset.point] = v;
+    save(); render(); return;
+  }
+  if (t.id === "set-target") {
+    state.zhongba.target = Math.max(1, Math.min(99, Math.round(Number(t.value) || 9)));
+    save(); render();
+  }
+});
+if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+render();
+</script>
+</body>
+</html>
