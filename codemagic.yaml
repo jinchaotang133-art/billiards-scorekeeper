@@ -1,0 +1,43 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build unsigned IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Restore app icon
+        script: |
+          set -euo pipefail
+          ICON_DIR="BilliardsScorekeeper/Assets.xcassets/AppIcon.appiconset"
+          if [ ! -f "$ICON_DIR/AppIcon-1024.png" ] && [ -f "$ICON_DIR/AppIcon-1024.png.b64" ]; then
+            base64 -D -i "$ICON_DIR/AppIcon-1024.png.b64" -o "$ICON_DIR/AppIcon-1024.png"
+          fi
+          test -f "$ICON_DIR/AppIcon-1024.png"
+      - name: Build app (no code signing)
+        script: |
+          set -euo pipefail
+          xcodebuild \
+            -project BilliardsScorekeeper.xcodeproj \
+            -scheme BilliardsScorekeeper \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          APP_PATH="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)"
+          echo "App: $APP_PATH"
+          test -n "$APP_PATH"
+          test -f "$APP_PATH/Info.plist"
+          rm -rf Payload BilliardsScorekeeper-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r BilliardsScorekeeper-unsigned.ipa Payload
+          unzip -l BilliardsScorekeeper-unsigned.ipa | head -n 50
+    artifacts:
+      - BilliardsScorekeeper-unsigned.ipa
